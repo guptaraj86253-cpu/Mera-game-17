@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mera 3D Mega Open World v6 — Owner: Raunak</title>
+  <style>
+    :root{
+      --panel:rgba(10,15,28,.9);--line:rgba(255,255,255,.18);
+      --text:#f8fafc;--muted:#94a3b8;--accent:#22c55e;--sky:#38bdf8;--warn:#f59e0b;--danger:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+    html,body{width:100%;height:100%;overflow:hidden;background:#060a12;color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    #threeMount{position:fixed;inset:0;z-index:1}
+
+    .owner{
+      position:fixed;top:8px;right:10px;z-index:60;
+      background:rgba(2,6,23,.85);border:1px solid var(--line);
+      padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;pointer-events:none
+    }
+
+    .rotate-hint{
+      display:none;position:fixed;inset:0;z-index:95;background:rgba(2,6,23,.96);
+      align-items:center;justify-content:center;text-align:center;padding:24px;flex-direction:column;gap:12px
+    }
+    @media (orientation:portrait) and (max-width:900px){
+      .rotate-hint.show-portrait{display:flex}
+    }
+
+    .screen{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:12px;background:radial-gradient(circle at top,rgba(56,189,248,.16),rgba(2,6,23,.94) 74%)}
+    .screen.active{display:flex}
+    .card{width:100%;max-width:980px;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(12px)}
+    h1{font-size:1.3rem;margin-bottom:4px}
+    .sub{color:var(--muted);font-size:.84rem;margin-bottom:10px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    input,select{background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.88rem;outline:none}
+    input{flex:1;min-width:180px}
+    button{background:#1e293b;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:.82rem;font-weight:700;cursor:pointer}
+    button.primary{background:linear-gradient(135deg,#16a34a,#22c55e);color:#04130a;border:none}
+    button.warn{background:linear-gradient(135deg,#d97706,#f59e0b);color:#1a1002;border:none}
+    button.active{outline:2px solid var(--sky)}
+
+    .pill{background:rgba(11,18,32,.88);border:1px solid var(--line);padding:4px 10px;border-radius:999px;font-size:.76rem;font-weight:700}
+
+    .swatches{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+    .swatch{width:28px;height:28px;border-radius:7px;border:2px solid rgba(255,255,255,.5);cursor:pointer}
+    .swatch.active{transform:scale(1.12);border-color:#fff}
+    .garage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:8px}
+    .v-card{background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:5px}
+    .v-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+    .hud{position:fixed;inset:0;z-index:25;pointer-events:none;display:none}
+    .hud.active{display:block}
+
+    /* Interior / Cockpit Windshield Frame */
+    .cockpit-overlay{
+      position:fixed;inset:0;z-index:18;pointer-events:none;display:none;
+      box-shadow:inset 0 0 120px rgba(0,0,0,.85);
+      border-top:26px solid rgba(15,23,42,.82);
+    }
+    .cockpit-overlay.active{display:block}
+    .dash-bar{
+      position:fixed;left:8%;right:8%;bottom:0;height:96px;
+      background:linear-gradient(180deg,rgba(15,23,42,.72),rgba(2,6,23,.97));
+      border-top:3px solid rgba(148,163,184,.35);border-radius:42px 42px 0 0;
+      display:flex;align-items:flex-start;justify-content:center;padding-top:10px;gap:24px
+    }
+    .dash-lamp{font-size:.72rem;font-weight:800;color:#38bdf8;letter-spacing:.6px}
+    .train-window-bars{
+      position:fixed;inset:0;display:none;
+      border-left:38px solid rgba(15,23,42,.88);border-right:38px solid rgba(15,23,42,.88);
+    }
+    .cockpit-overlay.train-mode .dash-bar{display:none}
+    .cockpit-overlay.train-mode .train-window-bars{display:block}
+
+    .minimap-wrap{
+      position:fixed;top:10px;left:10px;width:106px;height:106px;border-radius:50%;
+      border:3px solid rgba(255,255,255,.65);overflow:hidden;background:#1e293b;
+      box-shadow:0 6px 20px rgba(0,0,0,.55);pointer-events:auto
+    }
+    #minimapCanvas{width:100%;height:100%;display:block}
+
+    .speedo-wrap{
+      position:fixed;top:6px;left:50%;transform:translateX(-50%);width:220px;height:74px;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none
+    }
+    #speedoCanvas{position:absolute;top:0;left:0;width:220px;height:74px}
+    .speedo-text{position:relative;z-index:2;display:flex;align-items:baseline;gap:6px;margin-bottom:5px;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+    .gear-txt{font-size:.8rem;font-weight:800;color:#cbd5e1}
+    .kmh-num{font-size:1.55rem;font-weight:900}
+    .kmh-unit{font-size:.7rem;font-weight:700;color:#94a3b8}
+
+    .sub-hud{
+      position:fixed;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;pointer-events:auto
+    }
+
+    .right-dock{position:fixed;top:36px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:auto}
+    .mini-music{
+      display:flex;align-items:center;gap:4px;
+      background:rgba(10,15,28,.82);border:1px solid var(--line);border-radius:999px;padding:3px 6px
+    }
+    .mini-music button,.mini-music label{
+      background:transparent;border:none;color:#fff;padding:3px 6px;font-size:.8rem;font-weight:800;cursor:pointer
+    }
+
+    .action-pad{
+      position:fixed;right:16px;bottom:112px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:420px
+    }
+    .act-btn{
+      padding:7px 10px;border-radius:12px;font-size:.78rem;font-weight:900;
+      background:rgba(15,23,42,.88);border:1.5px solid rgba(255,255,255,.42);color:#fff
+    }
+    .act-btn.shoot{border-color:#f87171;background:rgba(127,29,29,.82)}
+    .act-btn.phone{border-color:#38bdf8;background:rgba(12,74,110,.85)}
+    .act-btn.home{border-color:#facc15;background:rgba(113,63,18,.86)}
+    .act-btn.police-off{border-color:#22c55e;background:rgba(20,83,45,.86)}
+    .act-btn.cam{border-color:#c084fc;background:rgba(88,28,135,.86)}
+
+    .phone-modal{
+      position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;
+      width:254px;background:rgba(9,13,22,.96);border:2px solid var(--sky);
+      border-radius:22px;padding:14px;display:none;flex-direction:column;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,.75)
+    }
+    .phone-modal.open{display:flex}
+    .dial-display{
+      background:#020617;border:1px solid var(--line);border-radius:10px;
+      padding:8px 10px;font-size:1.2rem;font-weight:900;text-align:center;letter-spacing:3px;min-height:42px
+    }
+    .dial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .dial-key{padding:9px 0;border-radius:12px;font-size:.95rem;font-weight:800;background:#1e293b}
+    .dial-call{background:linear-gradient(135deg,#16a34a,#22c55e);color:#04130a;border:none}
+    .dial-close{background:#334155}
+
+    .house-modal{
+      position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;
+      background:rgba(2,6,23,.86);padding:14px
+    }
+    .house-modal.open{display:flex}
+    .house-card{
+      width:100%;max-width:680px;max-height:90vh;overflow:auto;background:#0f172a;
+      border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px
+    }
+    .tv-frame{
+      width:100%;aspect-ratio:16/9;background:#020617;border:6px solid #334155;border-radius:12px;
+      overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative
+    }
+    .tv-frame img,.tv-frame video{width:100%;height:100%;object-fit:contain;background:#000}
+    .gym-box{
+      background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:12px;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap
+    }
+
+    .controls{position:fixed;left:0;right:0;bottom:12px;padding:0 18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+    .group{display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+
+    .wheel{
+      width:106px;height:106px;border-radius:50%;
+      border:9px solid rgba(255,255,255,.55);
+      background:radial-gradient(circle,rgba(255,255,255,.18) 22%,transparent 25%);
+      position:relative;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .06s linear
+    }
+    .wheel::before{content:"";position:absolute;left:4px;right:4px;top:40px;height:8px;background:rgba(255,255,255,.55);border-radius:4px}
+    .wheel::after{content:"";position:absolute;left:40px;top:44px;bottom:4px;width:8px;background:rgba(255,255,255,.55);border-radius:4px}
+    .wheel-zones{display:flex;width:100%;height:100%;position:relative;z-index:2}
+    .wheel-zones div{flex:1}
+
+    .arrow-btn{
+      width:62px;height:62px;border-radius:16px;background:rgba(255,255,255,.16);
+      border:2px solid rgba(255,255,255,.45);color:#fff;font-size:1.2rem;font-weight:900;
+      display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)
+    }
+    .pedal-brake{
+      width:54px;height:62px;border-radius:12px;background:rgba(255,255,255,.22);
+      border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:900;font-size:.9rem;
+      display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)
+    }
+    .pedal-gas{
+      width:48px;height:86px;border-radius:12px;background:rgba(255,255,255,.26);
+      border:2px solid rgba(255,255,255,.6);color:#fff;font-weight:900;font-size:1rem;
+      display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)
+    }
+    .pressed{transform:scale(.93)!important;background:rgba(56,189,248,.42)!important}
+
+    .toast{position:fixed;left:50%;top:114px;transform:translateX(-50%);z-index:90;background:rgba(2,6,23,.92);border:1px solid var(--sky);padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:700;display:none}
+    .toast.show{display:block}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div class="owner">Owner: Raunak</div>
+  <div class="toast" id="toast"></div>
+
+  <div class="rotate-hint show-portrait" id="rotateHint">
+    <h2>Phone ko Landscape (Sone Wala) Mode mein ghumao</h2>
+    <p class="sub" style="max-width:340px">Cockpit view, train cabin, bada map aur steering landscape mein best chalte hain.</p>
+    <button class="primary" onclick="document.getElementById('rotateHint').classList.remove('show-portrait')">Continue</button>
+  </div>
+
+  <div id="threeMount"></div>
+  <audio id="audioPlayer"></audio>
+
+  <div class="cockpit-overlay" id="cockpitOverlay">
+    <div class="train-window-bars"></div>
+    <div class="dash-bar">
+      <span class="dash-lamp">● SEATBELT</span>
+      <span class="dash-lamp" id="dashCamLamp">COCKPIT VIEW</span>
+      <span class="dash-lamp">● AUTO-AC</span>
+    </div>
+  </div>
+
+  <!-- Phone Dialer Cheat App -->
+  <div class="phone-modal" id="phoneModal">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:.7rem;color:#7dd3fc;font-weight:800">
+      <span>📱 Dialer</span>
+      <span style="color:#94a3b8">888•123•111•000•555•777•999•444•222•333</span>
+    </div>
+    <div class="dial-display" id="dialDisplay"></div>
+    <div class="dial-grid" id="dialGrid"></div>
+    <div class="row">
+      <button class="dial-call" style="flex:1" id="dialCallBtn">📞 Call</button>
+      <button class="dial-close" id="dialClearBtn">⌫</button>
+      <button class="dial-close" id="dialCloseBtn">✕</button>
+    </div>
+  </div>
+
+  <!-- Home / Gym / Gallery TV Modal -->
+  <div class="house-modal" id="houseModal">
+    <div class="house-card">
+      <div class="row" style="justify-content:space-between">
+        <h2>🏠 Mera Ghar — Gym &amp; Gallery TV</h2>
+        <button id="closeHouseBtn">✕ Bahar Niklo</button>
+      </div>
+      <div class="tv-frame" id="tvFrame">
+        <span style="color:#94a3b8;font-size:.86rem">Gallery se photo ya video lagao...</span>
+      </div>
+      <div class="row">
+        <label class="pill" style="cursor:pointer;background:#0284c7;border:none">
+          📺 Gallery se TV chalao
+          <input type="file" id="tvGalleryInput" accept="image/*,video/*" style="display:none" />
+        </label>
+        <button id="tvClearBtn">TV Off</button>
+      </div>
+      <div class="gym-box">
+        <div>
+          <div style="font-weight:800;font-size:.95rem">💪 Home Gym</div>
+          <div style="font-size:.8rem;color:#94a3b8" id="gymStatsText">Strength: 10 | Reps: 0</div>
+        </div>
+        <div class="row">
+          <button class="primary" id="gymPushupBtn">Pushups +1</button>
+          <button class="warn" id="gymSquatBtn">Squats +1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. NAME -->
+  <section class="screen active" id="nameScreen">
+    <div class="card" style="max-width:430px">
+      <h1>Mega Open-World 3D</h1>
+      <p class="sub">Apna naam likho aur Garage kholo.</p>
+      <div class="row">
+        <input id="nameInput" placeholder="Apna naam..." maxlength="20" />
+        <button class="primary" id="saveNameBtn">Aage Badho</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. GARAGE -->
+  <section class="screen" id="garageScreen">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <div>
+          <h1 id="garageTitle">Garage</h1>
+          <p class="sub" style="margin:0">1st open | 2–5: 20,000+ coins | 6–20: 50,000+ coins (alag-alag price)</p>
+        </div>
+        <div class="row">
+          <div class="pill" id="gCoins">🪙 0</div>
+          <div class="pill" id="gLevel">Lv 1/100</div>
+          <button id="openSettingsBtn">⚙️ Settings</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:6px">
+        <select id="modeSelect">
+          <option value="duty">Open World Duty (NPC, Pool, Home, Trucks)</option>
+          <option value="train">Train Focus (5 Ring Stations)</option>
+          <option value="race">Race Mode (City Circuit)</option>
+        </select>
+        <select id="moodSelect">
+          <option value="summer">Mood: Summer</option>
+          <option value="rainy">Mood: Rainy</option>
+          <option value="winter">Mood: Winter</option>
+          <option value="storm">Mood: Hawa Tufan</option>
+          <option value="redmoon">Mood: Lal Moon</option>
+          <option value="sun">Mood: Sun</option>
+        </select>
+        <select id="levelSelect"></select>
+        <button class="primary" id="startBtn">▶ Play</button>
+      </div>
+
+      <div class="row">
+        <span style="font-size:.8rem;color:#94a3b8">Paint Color:</span>
+        <div class="swatches" id="swatchRow"></div>
+      </div>
+
+      <div class="garage-grid" id="garageGrid"></div>
+    </div>
+  </section>
+
+  <!-- 3. SETTINGS -->
+  <section class="screen" id="settingsScreen">
+    <div class="card" style="max-width:480px">
+      <h1>Settings</h1>
+      <p class="sub">Vibration off hai. Apne phone se MP3 songs add karke chalao.</p>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span>Sound</span>
+        <button id="soundBtn">Sound: ON</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span>Steering</span>
+        <div class="row">
+          <button id="wheelBtn" class="active">⭕ Gole</button>
+          <button id="arrowBtn">◀ ▶ Arrow</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <span>Apne Songs Add Karo (MP3)</span>
+        <label class="pill" style="cursor:pointer">
+          + Add Songs
+          <input type="file" id="mp3MultiInput" accept="audio/*" multiple style="display:none" />
+        </label>
+      </div>
+      <div class="sub" id="trackCountInfo">0 songs added</div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="primary" id="closeSettingsBtn">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. HUD -->
+  <div class="hud" id="hud">
+    <div class="minimap-wrap">
+      <canvas id="minimapCanvas" width="120" height="120"></canvas>
+    </div>
+
+    <div class="speedo-wrap">
+      <canvas id="speedoCanvas" width="220" height="74"></canvas>
+      <div class="speedo-text">
+        <span class="gear-txt" id="gearTxt">1GR</span>
+        <span class="kmh-num" id="kmhNum">0</span>
+        <span class="kmh-unit">KMH</span>
+      </div>
+    </div>
+
+    <div class="sub-hud">
+      <div class="pill" id="hPlayer">👤</div>
+      <div class="pill" id="hCoins">🪙</div>
+      <div class="pill" id="hWanted">🚔 0★</div>
+      <div class="pill" id="hInfo">Open World</div>
+    </div>
+
+    <div class="right-dock">
+      <div class="row">
+        <button id="hGarageBtn">🚗</button>
+        <button id="hMoodBtn">🌤️</button>
+        <button id="hSettingsBtn">⚙️</button>
+      </div>
+      <div class="mini-music">
+        <button id="prevSongBtn" title="Prev">⏮</button>
+        <button id="playPauseSongBtn" title="Play/Pause">▶</button>
+        <button id="nextSongBtn" title="Next">⏭</button>
+        <label title="Add MP3">+<input type="file" id="hudMp3Input" accept="audio/*" multiple style="display:none" /></label>
+      </div>
+    </div>
+
+    <div class="action-pad">
+      <button class="act-btn cam" id="btnCam">📷 Cam</button>
+      <button class="act-btn police-off" id="btnPoliceOff">🚔 Hatao</button>
+      <button class="act-btn home" id="btnHome">🏠 Home/TV</button>
+      <button class="act-btn phone" id="btnPhone">📱 Phone</button>
+      <button class="act-btn" id="btnEnterExit">🚪 Enter/Exit</button>
+      <button class="act-btn shoot" id="btnShoot">🔫 Goli</button>
+    </div>
+
+    <div class="controls">
+      <div class="group" id="steerGroup"></div>
+      <div class="group">
+        <button class="pedal-brake" id="btnBrake">II</button>
+        <button class="pedal-gas" id="btnGas">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "raunak_openworld_v6";
+    const PAINT_COLORS = [0x2563eb,0xef4444,0xf97316,0xfacc15,0x22c55e,0x14b8a6,0x8b5cf6,0xf8fafc,0x64748b,0x111827];
+
+    const VEHICLES = [
+      { id:1,  name:"GT-R Street",   type:"car",   price:0,      spd:1.18, col:0x84cc16 },
+      { id:2,  name:"Cargo Hauler",  type:"truck", price:21800,  spd:0.95, col:0xf59e0b },
+      { id:3,  name:"City Coach",    type:"bus",   price:24900,  spd:0.98, col:0x22c55e },
+      { id:4,  name:"Apex Coupe",    type:"car",   price:28600,  spd:1.25, col:0x2563eb },
+      { id:5,  name:"Metro Liner",   type:"bus",   price:33500,  spd:1.05, col:0xa855f7 },
+      { id:6,  name:"Titan Rig",     type:"truck", price:52800,  spd:1.08, col:0xeab308 },
+      { id:7,  name:"Viper RS",      type:"car",   price:59400,  spd:1.34, col:0xef4444 },
+      { id:8,  name:"Express Rail",  type:"train", price:64500,  spd:1.32, col:0x06b6d4 },
+      { id:9,  name:"Tourist Bus",   type:"bus",   price:71900,  spd:1.12, col:0x10b981 },
+      { id:10, name:"Phantom V8",    type:"car",   price:79800,  spd:1.40, col:0xec4899 },
+      { id:11, name:"Heavy Freight", type:"truck", price:86900,  spd:1.14, col:0x64748b },
+      { id:12, name:"Bullet Rail",   type:"train", price:95600,  spd:1.46, col:0x3b82f6 },
+      { id:13, name:"Nova Hyper",    type:"car",   price:105200, spd:1.48, col:0x14b8a6 },
+      { id:14, name:"Skyline Coach", type:"bus",   price:114500, spd:1.18, col:0xf43f5e },
+      { id:15, name:"Mammoth 18W",   type:"truck", price:125000, spd:1.20, col:0xd97706 },
+      { id:16, name:"Crimson Drift", type:"car",   price:137500, spd:1.52, col:0xdc2626 },
+      { id:17, name:"Himalaya Rail", type:"train", price:150000, spd:1.55, col:0x8b5cf6 },
+      { id:18, name:"Volt GT",       type:"car",   price:164000, spd:1.58, col:0x22c55e },
+      { id:19, name:"Colossus 18W",  type:"truck", price:179500, spd:1.25, col:0xfbbf24 },
+      { id:20, name:"Raunak X1",     type:"car",   price:210000, spd:1.68, col:0xffffff }
+    ];
+
+    const MOODS = {
+      summer:  { label:"Summer",     sky:0x60a5fa, fog:0x93c5fd, rough:0.35, metal:0.45, ambient:1.25 },
+      rainy:   { label:"Rainy",      sky:0x1e293b, fog:0x334155, rough:0.08, metal:0.88, ambient:0.85 },
+      winter:  { label:"Winter",     sky:0x94a3b8, fog:0xcbd5e1, rough:0.16, metal:0.75, ambient:1.05 },
+      storm:   { label:"Hawa Tufan", sky:0x0f172a, fog:0x1e293b, rough:0.06, metal:0.92, ambient:0.70 },
+      redmoon: { label:"Lal Moon",   sky:0x450a0a, fog:0x7f1d1d, rough:0.09, metal:0.90, ambient:0.78 },
+      sun:     { label:"Sun",        sky:0xf59e0b, fog:0xfde68a, rough:0.25, metal:0.60, ambient:1.30 }
+    };
+
+    let state = {
+      name:"", coins:25000, level:1, owned:[1], selected:1, customColor:null,
+      mode:"duty", mood:"summer", soundOn:true, steer:"wheel",
+      gymReps:0, strength:10, camMode:0 // 0: chase, 1: interior/cockpit, 2: top
+    };
+    try{ state = { ...state, ...JSON.parse(localStorage.getItem(KEY)||"{}") }; }catch{}
+    const save = ()=>localStorage.setItem(KEY, JSON.stringify(state));
+
+    const toastEl = document.getElementById("toast");
+    let tTimer;
+    const toast = (m)=>{ toastEl.textContent=m; toastEl.classList.add("show"); clearTimeout(tTimer); tTimer=setTimeout(()=>toastEl.classList.remove("show"),2200); };
+
+    // Audio MP3 Player
+    const audioEl = document.getElementById("audioPlayer");
+    let userPlaylist = [], trackIdx = 0;
+    function addSongsFromFiles(fileList){
+      const files = Array.from(fileList || []);
+      if(!files.length) return;
+      files.forEach(f => userPlaylist.push(URL.createObjectURL(f)));
+      document.getElementById("trackCountInfo").textContent = `${userPlaylist.length} songs added`;
+      playTrack(userPlaylist.length - files.length);
+    }
+    function playTrack(idx){
+      if(!userPlaylist.length){ toast("+ se MP3 add karo"); return; }
+      trackIdx = (idx + userPlaylist.length) % userPlaylist.length;
+      audioEl.src = userPlaylist[trackIdx];
+      audioEl.muted = !state.soundOn;
+      audioEl.play().then(()=>document.getElementById("playPauseSongBtn").textContent="⏸").catch(()=>{});
+    }
+    audioEl.addEventListener("ended", ()=>playTrack(trackIdx + 1));
+    document.getElementById("mp3MultiInput").onchange = e => addSongsFromFiles(e.target.files);
+    document.getElementById("hudMp3Input").onchange = e => addSongsFromFiles(e.target.files);
+    document.getElementById("prevSongBtn").onclick = ()=>playTrack(trackIdx - 1);
+    document.getElementById("nextSongBtn").onclick = ()=>playTrack(trackIdx + 1);
+    document.getElementById("playPauseSongBtn").onclick = ()=>{
+      if(!userPlaylist.length){ document.getElementById("hudMp3Input").click(); return; }
+      if(audioEl.paused){ audioEl.play(); document.getElementById("playPauseSongBtn").textContent="⏸"; }
+      else { audioEl.pause(); document.getElementById("playPauseSongBtn").textContent="▶"; }
+    };
+
+    // Home / Gym / Gallery TV
+    const tvFrame = document.getElementById("tvFrame");
+    document.getElementById("btnHome").onclick = ()=>{ updateGymUI(); document.getElementById("houseModal").classList.add("open"); };
+    document.getElementById("closeHouseBtn").onclick = ()=>document.getElementById("houseModal").classList.remove("open");
+    document.getElementById("tvGalleryInput").onchange = e => {
+      const f = e.target.files[0]; if(!f) return;
+      const url = URL.createObjectURL(f);
+      tvFrame.innerHTML = "";
+      if(f.type.startsWith("video")){
+        const vid = document.createElement("video"); vid.src = url; vid.controls = true; vid.autoplay = true; vid.loop = true; tvFrame.appendChild(vid);
+      } else {
+        const img = document.createElement("img"); img.src = url; tvFrame.appendChild(img);
+      }
+      toast("📺 Gallery media TV par chal raha hai!");
+    };
+    document.getElementById("tvClearBtn").onclick = ()=>{ tvFrame.innerHTML = `<span style="color:#94a3b8;font-size:.86rem">TV Off</span>`; };
+    function updateGymUI(){ document.getElementById("gymStatsText").textContent = `Strength: ${state.strength} | Reps: ${state.gymReps}`; }
+    document.getElementById("gymPushupBtn").onclick = ()=>{ state.gymReps++; if(state.gymReps%5===0) state.strength++; save(); updateGymUI(); toast("💪 Pushup done!"); };
+    document.getElementById("gymSquatBtn").onclick = ()=>{ state.gymReps++; if(state.gymReps%5===0) state.strength++; save(); updateGymUI(); toast("🦵 Squat done!"); };
+
+    // Selects & Swatches
+    const lvlSel = document.getElementById("levelSelect");
+    for(let i=1;i<=100;i++){ const o=document.createElement("option"); o.value=i; o.textContent=`Level ${i}`; lvlSel.appendChild(o); }
+    const swatchRow = document.getElementById("swatchRow");
+    PAINT_COLORS.forEach(hex=>{
+      const s = document.createElement("div"); s.className = "swatch"; s.style.background = "#" + hex.toString(16).padStart(6,"0");
+      s.onclick = ()=>{ state.customColor = hex; save(); document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active")); s.classList.add("active"); buildPlayerCar(); };
+      swatchRow.appendChild(s);
+    });
+
+    function showScreen(id){
+      document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+      document.getElementById("hud").classList.remove("active");
+      if(id==="hud") document.getElementById("hud").classList.add("active");
+      else document.getElementById(id).classList.add("active");
+    }
+
+    function renderGarage(){
+      document.getElementById("garageTitle").textContent = `Garage — ${state.name||"Driver"}`;
+      document.getElementById("gCoins").textContent = `🪙 ${state.coins.toLocaleString()}`;
+      document.getElementById("gLevel").textContent = `Lv ${state.level}/100`;
+      document.getElementById("modeSelect").value = state.mode; document.getElementById("moodSelect").value = state.mood; lvlSel.value = state.level;
+      const g = document.getElementById("garageGrid"); g.innerHTML="";
+      VEHICLES.forEach(v=>{
+        const own = state.owned.includes(v.id), sel = state.selected===v.id;
+        const d = document.createElement("div"); d.className = `v-card ${sel?"sel":""}`;
+        d.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:800"><span>${v.name}</span><span class="pill">${v.type.toUpperCase()}</span></div>
+          <div style="color:#fde047;font-weight:700">${own?"OPEN":`🪙 ${v.price.toLocaleString()}`}</div>`;
+        const b = document.createElement("button");
+        if(own){ b.textContent=sel?"Selected":"Select"; b.className=sel?"primary":""; b.onclick=()=>{ state.selected=v.id; state.customColor=null; save(); renderGarage(); buildPlayerCar(); }; }
+        else { b.textContent="Purchase"; b.className="warn"; b.onclick=()=>{ if(state.coins>=v.price){ state.coins-=v.price; state.owned.push(v.id); state.selected=v.id; state.customColor=null; save(); renderGarage(); buildPlayerCar(); } else toast(`Aur ${(v.price-state.coins).toLocaleString()} coins chahiye`); }; }
+        d.appendChild(b); g.appendChild(d);
+      });
+    }
+
+    // Controls
+    const input = { gas:false, brake:false, left:false, right:false };
+    function bind(el, fn){
+      if(!el) return;
+      const d=e=>{e.preventDefault();el.classList.add("pressed");fn(true);};
+      const u=e=>{e.preventDefault();el.classList.remove("pressed");fn(false);};
+      el.addEventListener("pointerdown",d); el.addEventListener("pointerup",u); el.addEventListener("pointercancel",u); el.addEventListener("pointerleave",u);
+    }
+    function renderSteer(){
+      const grp = document.getElementById("steerGroup"); grp.innerHTML="";
+      if(state.steer==="wheel"){
+        grp.innerHTML=`<div class="wheel" id="wheelVis"><div class="wheel-zones"><div id="wl"></div><div id="wr"></div></div></div>`;
+        bind(document.getElementById("wl"),v=>input.left=v); bind(document.getElementById("wr"),v=>input.right=v);
+      } else {
+        grp.innerHTML=`<button class="arrow-btn" id="bl">◀</button><button class="arrow-btn" id="br">▶</button>`;
+        bind(document.getElementById("bl"),v=>input.left=v); bind(document.getElementById("br"),v=>input.right=v);
+      }
+      document.getElementById("wheelBtn").classList.toggle("active",state.steer==="wheel");
+      document.getElementById("arrowBtn").classList.toggle("active",state.steer==="arrow");
+    }
+    bind(document.getElementById("btnGas"),v=>input.gas=v); bind(document.getElementById("btnBrake"),v=>input.brake=v);
+    addEventListener("keydown",e=>{
+      if(e.key==="w"||e.key==="ArrowUp")input.gas=true;
+      if(e.key==="s"||e.key==="ArrowDown")input.brake=true;
+      if(e.key==="a"||e.key==="ArrowLeft")input.left=true;
+      if(e.key==="d"||e.key==="ArrowRight")input.right=true;
+      if(e.key==="f"||e.key==="F")toggleEnterExit();
+      if(e.key==="c"||e.key==="C")cycleCam();
+      if(e.key===" ")fireGun();
+    });
+    addEventListener("keyup",e=>{
+      if(e.key==="w"||e.key==="ArrowUp")input.gas=false;
+      if(e.key==="s"||e.key==="ArrowDown")input.brake=false;
+      if(e.key==="a"||e.key==="ArrowLeft")input.left=false;
+      if(e.key==="d"||e.key==="ArrowRight")input.right=false;
+    });
+
+    document.getElementById("saveNameBtn").onclick=()=>{ state.name=document.getElementById("nameInput").value.trim()||"Driver"; save(); renderGarage(); showScreen("garageScreen"); };
+    document.getElementById("openSettingsBtn").onclick=()=>showScreen("settingsScreen");
+    document.getElementById("hSettingsBtn").onclick=()=>showScreen("settingsScreen");
+    document.getElementById("closeSettingsBtn").onclick=()=>{ renderGarage(); showScreen(document.getElementById("hud").classList.contains("active")?"hud":"garageScreen"); };
+    document.getElementById("hGarageBtn").onclick=()=>{ renderGarage(); showScreen("garageScreen"); };
+    document.getElementById("soundBtn").onclick=()=>{ state.soundOn=!state.soundOn; audioEl.muted=!state.soundOn; document.getElementById("soundBtn").textContent=`Sound: ${state.soundOn?"ON":"OFF"}`; save(); };
+    document.getElementById("wheelBtn").onclick=()=>{ state.steer="wheel"; save(); renderSteer(); };
+    document.getElementById("arrowBtn").onclick=()=>{ state.steer="arrow"; save(); renderSteer(); };
+    document.getElementById("startBtn").onclick=()=>{
+      state.mode=document.getElementById("modeSelect").value; state.mood=document.getElementById("moodSelect").value; state.level=+lvlSel.value||1;
+      save(); applyMood(); renderSteer(); buildPlayerCar(); showScreen("hud");
+    };
+    document.getElementById("hMoodBtn").onclick=()=>{
+      const ks=Object.keys(MOODS); state.mood=ks[(ks.indexOf(state.mood)+1)%ks.length];
+      save(); applyMood(); toast(`Mood: ${MOODS[state.mood].label}`);
+    };
+
+    // ================= THREE.JS MEGA OPEN WORLD =================
+    const mount = document.getElementById("threeMount");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(64, innerWidth/innerHeight, 0.2, 650);
+    const renderer = new THREE.WebGLRenderer({ antialias:true });
+    renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    mount.appendChild(renderer.domElement);
+    addEventListener("resize",()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.5); sunLight.position.set(90, 140, 70);
+    scene.add(hemi, sunLight);
+
+    const BLOCK = 72, GRID_N = 4, ROAD_W = 14, HALF_WORLD = GRID_N * BLOCK + 95;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(HALF_WORLD*2, HALF_WORLD*2), new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:0.78 }));
+    ground.rotation.x = -Math.PI/2; scene.add(ground);
+
+    const roadMat = new THREE.MeshStandardMaterial({ color:0x1f2937, roughness:0.15, metalness:0.78 });
+    const lineMat = new THREE.MeshBasicMaterial({ color:0xf8fafc });
+    for(let i=-GRID_N; i<=GRID_N; i++){
+      const pos = i * BLOCK;
+      const rNS = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, HALF_WORLD*2 - 70), roadMat); rNS.rotation.x=-Math.PI/2; rNS.position.set(pos,0.02,0); scene.add(rNS);
+      const rEW = new THREE.Mesh(new THREE.PlaneGeometry(HALF_WORLD*2 - 70, ROAD_W), roadMat); rEW.rotation.x=-Math.PI/2; rEW.position.set(0,0.025,pos); scene.add(rEW);
+      for(let d=-HALF_WORLD+50; d<HALF_WORLD-50; d+=14){
+        if(Math.abs(d % BLOCK) < 9) continue;
+        const m1 = new THREE.Mesh(new THREE.PlaneGeometry(0.28,4.5), lineMat); m1.rotation.x=-Math.PI/2; m1.position.set(pos,0.035,d); scene.add(m1);
+        const m2 = new THREE.Mesh(new THREE.PlaneGeometry(4.5,0.28), lineMat); m2.rotation.x=-Math.PI/2; m2.position.set(d,0.035,pos); scene.add(m2);
+      }
+    }
+
+    const bCols = [0x334155,0x475569,0x1e293b,0x3b4252,0x293548];
+    for(let gx=-GRID_N; gx<GRID_N; gx++){
+      for(let gz=-GRID_N; gz<GRID_N; gz++){
+        if((gx===0 && gz===0) || (gx===-1 && gz===0)) continue;
+        const bx = gx*BLOCK + BLOCK/2, bz = gz*BLOCK + BLOCK/2, h = 12 + ((Math.abs(gx*7+gz*13))%4)*9;
+        const bld = new THREE.Mesh(new THREE.BoxGeometry(32,h,32), new THREE.MeshStandardMaterial({ color:bCols[(Math.abs(gx+gz))%bCols.length], roughness:0.5 }));
+        bld.position.set(bx,h/2,bz); scene.add(bld);
+      }
+    }
+
+    // House
+    const homePos = new THREE.Vector3(-42, 0, 12);
+    const houseGrp = new THREE.Group();
+    const hBase = new THREE.Mesh(new THREE.BoxGeometry(16,7.5,12), new THREE.MeshStandardMaterial({ color:0xfde68a, roughness:0.6 })); hBase.position.y=3.75; houseGrp.add(hBase);
+    const hRoof = new THREE.Mesh(new THREE.ConeGeometry(12,4.5,4), new THREE.MeshStandardMaterial({ color:0x991b1b })); hRoof.rotation.y=Math.PI/4; hRoof.position.y=9.5; houseGrp.add(hRoof);
+    houseGrp.position.copy(homePos); scene.add(houseGrp);
+
+    // Swimming pool + boat
+    const poolCenter = new THREE.Vector3(310, 0, 0);
+    const poolWater = new THREE.Mesh(new THREE.PlaneGeometry(58,120), new THREE.MeshStandardMaterial({ color:0x0ea5e9, roughness:0.08, metalness:0.8, transparent:true, opacity:0.88 }));
+    poolWater.rotation.x=-Math.PI/2; poolWater.position.set(poolCenter.x,0.08,poolCenter.z); scene.add(poolWater);
+    const boat = new THREE.Group();
+    const bHull = new THREE.Mesh(new THREE.BoxGeometry(3.4,1.0,7.6), new THREE.MeshStandardMaterial({ color:0xf8fafc })); bHull.position.y=0.55; boat.add(bHull);
+    const bDeck = new THREE.Mesh(new THREE.BoxGeometry(2.8,0.6,4.0), new THREE.MeshStandardMaterial({ color:0x0284c7 })); bDeck.position.set(0,1.15,-0.5); boat.add(bDeck);
+    boat.position.set(poolCenter.x,0.1,poolCenter.z+18); scene.add(boat);
+
+    // 5-Station Ring Railway + Train
+    const RAIL_R = 345, railMat = new THREE.MeshStandardMaterial({ color:0x94a3b8, metalness:0.9, roughness:0.2 });
+    const tN = new THREE.Mesh(new THREE.BoxGeometry(RAIL_R*2,0.2,2.2), railMat); tN.position.set(0,0.1,-RAIL_R);
+    const tS = new THREE.Mesh(new THREE.BoxGeometry(RAIL_R*2,0.2,2.2), railMat); tS.position.set(0,0.1, RAIL_R);
+    const tE = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.2,RAIL_R*2), railMat); tE.position.set( RAIL_R,0.1,0);
+    const tW = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.2,RAIL_R*2), railMat); tW.position.set(-RAIL_R,0.1,0);
+    scene.add(tN,tS,tE,tW);
+
+    [
+      { x:-RAIL_R, z:0 }, { x:0, z:-RAIL_R }, { x:RAIL_R, z:-110 }, { x:90, z:RAIL_R }, { x:-RAIL_R, z:180 }
+    ].forEach(st=>{
+      const plat = new THREE.Mesh(new THREE.BoxGeometry(10,0.8,22), new THREE.MeshStandardMaterial({ color:0xe2e8f0 })); plat.position.set(st.x,0.4,st.z);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(10,0.5,16), new THREE.MeshStandardMaterial({ color:0x0284c7 })); canopy.position.set(st.x,4.5,st.z);
+      scene.add(plat,canopy);
+    });
+
+    const train = new THREE.Group();
+    const loco = new THREE.Mesh(new THREE.BoxGeometry(3.2,3.4,12), new THREE.MeshStandardMaterial({ color:0x06b6d4, metalness:0.7, roughness:0.25 })); loco.position.y=1.9; train.add(loco);
+    const coach = new THREE.Mesh(new THREE.BoxGeometry(3.0,3.0,12), new THREE.MeshStandardMaterial({ color:0x2563eb, metalness:0.6, roughness:0.3 })); coach.position.set(0,1.7,13.5); train.add(coach);
+    train.position.set(-RAIL_R,0,0); scene.add(train);
+    let trainProgress = 0;
+
+    function createVehicleMesh(type, colorHex){
+      const grp = new THREE.Group();
+      const paint = new THREE.MeshStandardMaterial({ color:colorHex, roughness:0.18, metalness:0.75 });
+      const dark  = new THREE.MeshStandardMaterial({ color:0x111827, roughness:0.6 });
+      const isBike=type==="bike", isTruck=type==="truck", isBus=type==="bus", isPolice=type==="police";
+      const W=isBike?0.85:(isTruck?2.55:(isBus?2.4:2.05)), L=isBike?2.3:(isTruck?8.2:(isBus?6.8:4.5)), H=isBike?0.75:(isTruck?1.9:(isBus?2.35:0.85));
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(W,H,L), paint); chassis.position.y=0.45+H/2; grp.add(chassis);
+      if(isPolice){
+        const rL=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.22,0.35),new THREE.MeshBasicMaterial({color:0xef4444})); rL.position.set(-0.4,1.55,0);
+        const bL=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.22,0.35),new THREE.MeshBasicMaterial({color:0x3b82f6})); bL.position.set(0.4,1.55,0);
+        grp.add(rL,bL);
+      }
+      const wheelGeo = new THREE.CylinderGeometry(isBike?0.36:0.42,isBike?0.36:0.42,isBike?0.18:0.32,12); wheelGeo.rotateZ(Math.PI/2);
+      const zOff = isBike?[-0.78,0.78]:(isTruck||isBus?[-L*0.34,0,L*0.34]:[-L*0.31,L*0.31]);
+      zOff.forEach(z=>(isBike?[0]:[-W*0.5,W*0.5]).forEach(x=>{ const wh=new THREE.Mesh(wheelGeo,dark); wh.position.set(x,isBike?0.36:0.42,z); grp.add(wh); }));
+      return grp;
+    }
+
+    function createHumanMesh(shirtColor, hasGun=false){
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.32,1.15,8), new THREE.MeshStandardMaterial({ color:shirtColor })); body.position.y=0.95; g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26,10,10), new THREE.MeshStandardMaterial({ color:0xf1c27d })); head.position.y=1.75; g.add(head);
+      if(hasGun){ const gun=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.14,0.65),new THREE.MeshStandardMaterial({color:0x111827})); gun.position.set(0.35,1.15,-0.45); g.add(gun); }
+      return g;
+    }
+
+    const ladka = createHumanMesh(0x2563eb, true); scene.add(ladka);
+    let playerCar = new THREE.Group(); scene.add(playerCar);
+    const carPos = new THREE.Vector3(0,0,18);
+    let carYaw = 0, speed = 0, steerAngle = 0, activeMode = "car";
+    const ladkaPos = new THREE.Vector3(0,0,18); let ladkaYaw = 0;
+    let activeBike = null, activeBoatYaw = 0;
+
+    function buildPlayerCar(){
+      scene.remove(playerCar);
+      const v = VEHICLES.find(x=>x.id===state.selected) || VEHICLES[0];
+      playerCar = createVehicleMesh(v.type, state.customColor!==null?state.customColor:v.col);
+      playerCar.position.copy(carPos); scene.add(playerCar);
+    }
+    buildPlayerCar();
+
+    const aiTraffic = [], aiCols = [0xef4444,0x3b82f6,0xfacc15,0xa855f7,0x10b981,0xf97316,0xe2e8f0];
+    for(let i=0;i<20;i++){
+      const isTruck = i%3===0, mesh = createVehicleMesh(isTruck?"truck":"car", aiCols[i%aiCols.length]);
+      const alongZ = i%2===0, roadLine = ((i%7)-3)*BLOCK, laneOffset = alongZ?3.2:-3.2;
+      if(alongZ) mesh.position.set(roadLine+laneOffset,0,(i-10)*24);
+      else { mesh.position.set((i-10)*24,0,roadLine+laneOffset); mesh.rotation.y=Math.PI/2; }
+      scene.add(mesh); aiTraffic.push({ mesh, isTruck, alongZ, dir:(i%2===0?1:-1), spd:isTruck?0.18:0.27 });
+    }
+
+    let wantedStars = 0;
+    const policeCar = createVehicleMesh("police", 0x0f172a); policeCar.visible=false; scene.add(policeCar);
+    function clearPolice(){ wantedStars=0; policeCar.visible=false; toast("🚔 Police hata di gayi!"); }
+    document.getElementById("btnPoliceOff").onclick = clearPolice;
+
+    const npcs = [];
+    for(let i=0;i<26;i++){
+      const isGirl = i%2===0, m = createHumanMesh(isGirl?0xec4899:0x22c55e, false);
+      m.position.set((Math.random()-0.5)*360,0,(Math.random()-0.5)*360); scene.add(m);
+      npcs.push({ mesh:m, vx:(Math.random()-0.5)*0.12, vz:(Math.random()-0.5)*0.12, injured:false });
+    }
+
+    function currentRefPos(){ return activeMode==="car"?carPos:(activeMode==="boat"?boat.position:(activeMode==="train"?train.position:ladkaPos)); }
+
+    let spawnedFan = null, fanBlades = null;
+    function spawnSplendor(){
+      const p=currentRefPos(); if(activeBike) scene.remove(activeBike);
+      activeBike = createVehicleMesh("bike",0xdc2626); activeBike.position.set(p.x-Math.sin(ladkaYaw)*4,24,p.z-Math.cos(ladkaYaw)*4); activeBike.userData.falling=true; scene.add(activeBike);
+      toast("🏍️ 888: Splendor gir rahi hai!");
+    }
+    function spawnFan(){
+      const p=currentRefPos(); if(spawnedFan) scene.remove(spawnedFan);
+      spawnedFan = new THREE.Group();
+      const stand=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.6,4.2,8),new THREE.MeshStandardMaterial({color:0x334155})); stand.position.y=2.1; spawnedFan.add(stand);
+      fanBlades=new THREE.Group(); fanBlades.position.set(0,4.2,0);
+      for(let i=0;i<4;i++){ const bl=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.12,0.38),new THREE.MeshStandardMaterial({color:0x38bdf8})); bl.rotation.y=(i*Math.PI)/2; fanBlades.add(bl); }
+      spawnedFan.add(fanBlades); spawnedFan.position.set(p.x-Math.sin(ladkaYaw)*7,0,p.z-Math.cos(ladkaYaw)*7); scene.add(spawnedFan);
+      toast("🌀 123: Mast Fan aa gaya!");
+    }
+    function spawnGirl(){
+      const p=currentRefPos(); const g=createHumanMesh(0xec4899,false); g.position.set(p.x+2.4,0,p.z-2.4); scene.add(g);
+      npcs.push({ mesh:g, vx:0.04, vz:0.02, injured:false }); toast("✨ 111: Ladki aa gayi!");
+    }
+
+    const bullets = [];
+    function fireGun(){
+      const p=currentRefPos(), yaw=activeMode==="car"?carYaw:(activeMode==="boat"?activeBoatYaw:ladkaYaw);
+      const b=new THREE.Mesh(new THREE.SphereGeometry(0.18),new THREE.MeshBasicMaterial({color:0xfde047}));
+      b.position.set(p.x,1.35,p.z); b.userData.vx=-Math.sin(yaw)*2.8; b.userData.vz=-Math.cos(yaw)*2.8; b.userData.life=45;
+      scene.add(b); bullets.push(b);
+    }
+    document.getElementById("btnShoot").onclick = fireGun;
+
+    function toggleEnterExit(){
+      if(activeMode!=="foot"){ const p=currentRefPos(); ladkaPos.set(p.x+2.8,0,p.z); activeMode="foot"; speed=0; toast("🚶 Ladka bahar!"); return; }
+      if(boat.position.distanceTo(ladkaPos)<9){ activeMode="boat"; toast("🚤 Boat mein baith gaye!"); return; }
+      if(train.position.distanceTo(ladkaPos)<15){ activeMode="train"; toast("🚆 Train mein baith gaye! Cam se cabin view dekho"); return; }
+      if(activeBike && activeBike.position.distanceTo(ladkaPos)<7){
+        carPos.copy(activeBike.position); carYaw=activeBike.rotation.y; scene.remove(activeBike); activeBike=null;
+        scene.remove(playerCar); playerCar=createVehicleMesh("bike",0xdc2626); playerCar.position.copy(carPos); scene.add(playerCar);
+        activeMode="car"; toast("🏍️ Splendor par baith gaye!"); return;
+      }
+      for(const a of aiTraffic){
+        if(a.mesh.position.distanceTo(ladkaPos)<7.5){
+          carPos.copy(a.mesh.position); carYaw=a.mesh.rotation.y; scene.remove(playerCar);
+          playerCar=createVehicleMesh(a.isTruck?"truck":"car",0xf59e0b); playerCar.position.copy(carPos); scene.add(playerCar);
+          activeMode="car"; toast(a.isTruck?"🚚 Truck hijack!":"🚗 Car mein baith gaye!"); return;
+        }
+      }
+      if(carPos.distanceTo(ladkaPos)<7.5){ activeMode="car"; toast("🚗 Apni gaadi mein baith gaye!"); return; }
+      toast("Kisi gaadi, truck, bike, boat ya train ke paas jaao");
+    }
+    document.getElementById("btnEnterExit").onclick = toggleEnterExit;
+
+    function cycleCam(){
+      state.camMode = (state.camMode + 1) % 3; save();
+      const names = ["Chase 3D", "Interior / Cockpit", "Top Drone"];
+      toast(`📷 ${names[state.camMode]}`);
+    }
+    document.getElementById("btnCam").onclick = cycleCam;
+
+    // Phone Dialer + 10 cheats
+    const dialGrid=document.getElementById("dialGrid"), dialDisp=document.getElementById("dialDisplay");
+    ["1","2","3","4","5","6","7","8","9","*","0","#"].forEach(k=>{
+      const btn=document.createElement("button"); btn.className="dial-key"; btn.textContent=k;
+      btn.onclick=()=>{ if(dialDisp.textContent.length<6) dialDisp.textContent+=k; }; dialGrid.appendChild(btn);
+    });
+    document.getElementById("btnPhone").onclick=()=>document.getElementById("phoneModal").classList.toggle("open");
+    document.getElementById("dialCloseBtn").onclick=()=>document.getElementById("phoneModal").classList.remove("open");
+    document.getElementById("dialClearBtn").onclick=()=>dialDisp.textContent=dialDisp.textContent.slice(0,-1);
+    document.getElementById("dialCallBtn").onclick=()=>{
+      const c=dialDisp.textContent.trim(); dialDisp.textContent=""; document.getElementById("phoneModal").classList.remove("open");
+      if(c==="888") spawnSplendor();
+      else if(c==="123") spawnFan();
+      else if(c==="111") spawnGirl();
+      else if(c==="000") clearPolice();
+      else if(c==="555"){ state.coins+=50000; save(); toast("🪙 555: +50,000 Coins!"); }
+      else if(c==="777"){ wantedStars=5; policeCar.visible=true; policeCar.position.set(currentRefPos().x+28,0,currentRefPos().z+28); toast("🚨 777: Full Police Chase!"); }
+      else if(c==="999"){ state.mood="redmoon"; applyMood(); toast("🌕 999: Lal Moon Mood!"); }
+      else if(c==="444"){ ladkaPos.set(poolCenter.x-12,0,poolCenter.z+18); carPos.copy(ladkaPos); activeMode="foot"; toast("🚤 444: Pool Boat ke paas!"); }
+      else if(c==="222"){ ladkaPos.set(homePos.x,0,homePos.z+9); carPos.copy(ladkaPos); activeMode="foot"; toast("🏠 222: Ghar ke paas!"); }
+      else if(c==="333"){ ladkaPos.set(train.position.x+8,0,train.position.z); activeMode="foot"; toast("🚆 333: Train ke paas!"); }
+      else toast("Try: 888, 123, 111, 000, 555, 777, 999, 444, 222, 333");
+    };
+
+    function applyMood(){
+      const m=MOODS[state.mood]; scene.background=new THREE.Color(m.sky); scene.fog=new THREE.FogExp2(m.fog,0.0038);
+      roadMat.roughness=m.rough; roadMat.metalness=m.metal; hemi.intensity=m.ambient;
+    }
+    applyMood();
+
+    const speedoCtx=document.getElementById("speedoCanvas").getContext("2d"), miniCtx=document.getElementById("minimapCanvas").getContext("2d");
+    function drawSpeedo(kmh){
+      speedoCtx.clearRect(0,0,220,74); speedoCtx.lineWidth=7; speedoCtx.strokeStyle="rgba(255,255,255,0.22)";
+      speedoCtx.beginPath(); speedoCtx.arc(110,72,62,Math.PI*1.08,Math.PI*1.92); speedoCtx.stroke();
+      const r=Math.min(1,kmh/320); speedoCtx.strokeStyle=r>0.75?"#ef4444":"#38bdf8";
+      speedoCtx.beginPath(); speedoCtx.arc(110,72,62,Math.PI*1.08,Math.PI*(1.08+0.84*r)); speedoCtx.stroke();
+    }
+    function drawMiniMap(){
+      const refPos=currentRefPos(); miniCtx.fillStyle="#1e293b"; miniCtx.fillRect(0,0,120,120);
+      const scale=0.16; miniCtx.save(); miniCtx.translate(60,60);
+      miniCtx.fillStyle="#0ea5e9"; miniCtx.fillRect((poolCenter.x-29-refPos.x)*scale,(poolCenter.z-60-refPos.z)*scale,58*scale,120*scale);
+      miniCtx.fillStyle="#facc15"; miniCtx.fillRect((homePos.x-refPos.x)*scale-3,(homePos.z-refPos.z)*scale-3,6,6);
+      miniCtx.strokeStyle="#cbd5e1"; miniCtx.lineWidth=2; miniCtx.strokeRect((-RAIL_R-refPos.x)*scale,(-RAIL_R-refPos.z)*scale,RAIL_R*2*scale,RAIL_R*2*scale);
+      miniCtx.fillStyle="#06b6d4"; miniCtx.beginPath(); miniCtx.arc((train.position.x-refPos.x)*scale,(train.position.z-refPos.z)*scale,3.5,0,Math.PI*2); miniCtx.fill();
+      miniCtx.restore(); miniCtx.fillStyle="#22c55e"; miniCtx.beginPath(); miniCtx.arc(60,60,3.5,0,Math.PI*2); miniCtx.fill();
+    }
+
+    function updateTrainPerimeter(dt){
+      trainProgress=(trainProgress+dt)%1; const s=trainProgress*4;
+      let tx=0,tz=0,ry=0;
+      if(s<1){ tx=-RAIL_R+s*(RAIL_R*2); tz=-RAIL_R; ry=-Math.PI/2; }
+      else if(s<2){ tx=RAIL_R; tz=-RAIL_R+(s-1)*(RAIL_R*2); ry=Math.PI; }
+      else if(s<3){ tx=RAIL_R-(s-2)*(RAIL_R*2); tz=RAIL_R; ry=Math.PI/2; }
+      else { tx=-RAIL_R; tz=RAIL_R-(s-3)*(RAIL_R*2); ry=0; }
+      train.position.set(tx,0,tz); train.rotation.y=ry;
+    }
+
+    function animate(){
+      const v=VEHICLES.find(x=>x.id===state.selected)||VEHICLES[0];
+      const turnInput=(input.left?1:0)-(input.right?1:0);
+      steerAngle+=(turnInput-steerAngle)*0.18;
+      const wheelEl=document.getElementById("wheelVis"); if(wheelEl) wheelEl.style.transform=`rotate(${-steerAngle*55}deg)`;
+
+      updateTrainPerimeter(activeMode==="train"?(input.gas?0.0014:0.00025):0.00045);
+
+      if(activeMode==="car"){
+        const maxSpd=v.spd*(state.mode==="race"?1.45:1.18);
+        if(input.gas) speed=Math.min(maxSpd,speed+0.022); else if(input.brake) speed=Math.max(-0.45,speed-0.045); else speed*=0.98;
+        if(Math.abs(speed)>0.01) carYaw+=steerAngle*0.036*(speed>=0?1:-1);
+        carPos.x=Math.max(-HALF_WORLD+15,Math.min(HALF_WORLD-15,carPos.x-Math.sin(carYaw)*speed*1.15));
+        carPos.z=Math.max(-HALF_WORLD+15,Math.min(HALF_WORLD-15,carPos.z-Math.cos(carYaw)*speed*1.15));
+        playerCar.position.copy(carPos); playerCar.rotation.y=carYaw; ladka.visible=false;
+      } else if(activeMode==="boat"){
+        if(input.left) activeBoatYaw+=0.04; if(input.right) activeBoatYaw-=0.04;
+        const bSpd=input.gas?0.35:(input.brake?-0.18:0);
+        boat.position.x=Math.max(poolCenter.x-25,Math.min(poolCenter.x+25,boat.position.x-Math.sin(activeBoatYaw)*bSpd));
+        boat.position.z=Math.max(poolCenter.z-55,Math.min(poolCenter.z+55,boat.position.z-Math.cos(activeBoatYaw)*bSpd));
+        boat.rotation.y=activeBoatYaw; ladka.visible=false;
+      } else if(activeMode==="train"){
+        ladka.visible=false;
+      } else {
+        ladka.visible=true;
+        if(input.left) ladkaYaw+=0.05; if(input.right) ladkaYaw-=0.05;
+        const wSpd=input.gas?0.28:(input.brake?-0.15:0);
+        ladkaPos.x=Math.max(-HALF_WORLD+15,Math.min(HALF_WORLD-15,ladkaPos.x-Math.sin(ladkaYaw)*wSpd));
+        ladkaPos.z=Math.max(-HALF_WORLD+15,Math.min(HALF_WORLD-15,ladkaPos.z-Math.cos(ladkaYaw)*wSpd));
+        ladka.position.copy(ladkaPos); ladka.rotation.y=ladkaYaw;
+      }
+
+      if(activeBike && activeBike.userData.falling){ activeBike.position.y-=0.65; if(activeBike.position.y<=0){ activeBike.position.y=0; activeBike.userData.falling=false; toast("🏍️ Splendor land ho gayi!"); } }
+      if(fanBlades) fanBlades.rotation.y+=0.45;
+
+      aiTraffic.forEach(a=>{
+        if(a.alongZ){ a.mesh.position.z+=a.dir*a.spd; a.mesh.rotation.y=a.dir>0?Math.PI:0; if(a.mesh.position.z>HALF_WORLD-45)a.mesh.position.z=-HALF_WORLD+45; if(a.mesh.position.z<-HALF_WORLD+45)a.mesh.position.z=HALF_WORLD-45; }
+        else { a.mesh.position.x+=a.dir*a.spd; a.mesh.rotation.y=a.dir>0?-Math.PI/2:Math.PI/2; if(a.mesh.position.x>HALF_WORLD-45)a.mesh.position.x=-HALF_WORLD+45; if(a.mesh.position.x<-HALF_WORLD+45)a.mesh.position.x=HALF_WORLD-45; }
+      });
+
+      npcs.forEach(n=>{ if(n.injured)return; n.mesh.position.x+=n.vx; n.mesh.position.z+=n.vz; if(Math.abs(n.mesh.position.x)>220)n.vx*=-1; if(Math.abs(n.mesh.position.z)>220)n.vz*=-1; });
+
+      for(let i=bullets.length-1;i>=0;i--){
+        const b=bullets[i]; b.position.x+=b.userData.vx; b.position.z+=b.userData.vz; b.userData.life--;
+        let hit=false;
+        for(const n of npcs){
+          if(!n.injured && b.position.distanceTo(n.mesh.position)<1.8){
+            n.injured=true; hit=true; n.mesh.rotation.x=Math.PI/2; n.mesh.position.y=0.25;
+            wantedStars=Math.min(5,wantedStars+1); policeCar.visible=true; toast(`🚨 NPC injured! Police (${wantedStars}★)`); break;
+          }
+        }
+        if(hit || b.userData.life<=0){ scene.remove(b); bullets.splice(i,1); }
+      }
+
+      const refPos=currentRefPos();
+      if(wantedStars>0 && policeCar.visible){
+        const dx=refPos.x-policeCar.position.x, dz=refPos.z-policeCar.position.z, dist=Math.hypot(dx,dz)||1;
+        if(dist>6){ policeCar.position.x+=(dx/dist)*0.34; policeCar.position.z+=(dz/dist)*0.34; policeCar.rotation.y=Math.atan2(-dx,-dz); }
+      }
+
+      // Camera: Chase (0) | Interior/Cockpit (1) | Top (2)
+      const yaw=activeMode==="car"?carYaw:(activeMode==="boat"?activeBoatYaw:(activeMode==="train"?train.rotation.y:ladkaYaw));
+      const cockpitEl=document.getElementById("cockpitOverlay");
+      const isInterior = state.camMode===1 && (activeMode==="car" || activeMode==="train");
+      cockpitEl.classList.toggle("active", isInterior);
+      cockpitEl.classList.toggle("train-mode", isInterior && activeMode==="train");
+
+      if(state.camMode===1 && activeMode==="car"){
+        playerCar.visible = false;
+        const seatPos = new THREE.Vector3(refPos.x - Math.sin(yaw)*0.4, 1.55, refPos.z - Math.cos(yaw)*0.4);
+        camera.position.lerp(seatPos, 0.35);
+        camera.lookAt(refPos.x - Math.sin(yaw)*18, 1.35, refPos.z - Math.cos(yaw)*18);
+      } else if(state.camMode===1 && activeMode==="train"){
+        train.visible = false;
+        const cabinPos = new THREE.Vector3(refPos.x - Math.sin(yaw)*1.5, 2.3, refPos.z - Math.cos(yaw)*1.5);
+        camera.position.lerp(cabinPos, 0.35);
+        camera.lookAt(refPos.x - Math.sin(yaw)*24, 1.8, refPos.z - Math.cos(yaw)*24);
+      } else {
+        playerCar.visible = true; train.visible = true;
+        const cDist = state.camMode===2 ? 28 : (activeMode==="train"?18:(activeMode==="car"?9.2:6.8));
+        const cH    = state.camMode===2 ? 42 : (activeMode==="train"?6.5:(activeMode==="car"?3.8:2.8));
+        camera.position.lerp(new THREE.Vector3(refPos.x+Math.sin(yaw)*cDist, cH, refPos.z+Math.cos(yaw)*cDist), 0.14);
+        camera.lookAt(refPos.x-Math.sin(yaw)*10, 1.4, refPos.z-Math.cos(yaw)*10);
+      }
+
+      if(document.getElementById("hud").classList.contains("active")){
+        const kmh=activeMode==="car"?Math.round(Math.abs(speed)*190):(activeMode==="train"?120:(activeMode==="boat"?35:(input.gas?12:0)));
+        document.getElementById("kmhNum").textContent=kmh;
+        document.getElementById("gearTxt").textContent=activeMode==="car"?(kmh===0?"N":`${Math.min(6,Math.ceil(kmh/52))}GR`):activeMode.toUpperCase();
+        document.getElementById("hPlayer").textContent=`👤 ${state.name||"Driver"}`;
+        document.getElementById("hCoins").textContent=`🪙 ${state.coins.toLocaleString()}`;
+        document.getElementById("hWanted").textContent=`🚔 ${wantedStars}★`;
+        document.getElementById("hInfo").textContent=activeMode==="train"?"🚆 Train Cabin":(activeMode==="boat"?"🚤 Pool Boat":"🏙️ Mega Open World");
+        drawSpeedo(kmh); drawMiniMap();
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
